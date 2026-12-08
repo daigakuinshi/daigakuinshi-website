@@ -5,6 +5,75 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>大学院入試 情報共有</title>
 <meta name="description" content="各大学の大学院入試の仕組みや、外部院試の準備について共有するサイトです。大学・研究科・専攻の公式サイトではありません。">
+<!-- =====================================================================
+  Google アナリティクス 4（gtag.js）— 新サイト専用
+  ・計測するのは https://daigakuinshi.github.io/daigakuinshi-website/ 配下（末尾スラッシュなしを含む）で開いたときだけです。
+    ローカルファイル・プレビュー・同じホストの別サイトでは、タグを読み込まず何も送信しません。
+  ・ページビューは画面（#ルート）が実際に変わったときにアプリから1回だけ手動で送ります（自動ページビューは停止）。
+  ・URLのクエリやハッシュ内の文字列、検索語や入力内容は送りません。
+====================================================================== -->
+<script>
+(function(){
+  var GA_MEASUREMENT_ID = 'G-D3500E5Q0F';
+  var SITE_ORIGIN = 'https://daigakuinshi.github.io';
+  var SITE_PATH = '/daigakuinshi-website';   /* 末尾スラッシュなし */
+  var BASE_URL = SITE_ORIGIN + SITE_PATH + '/';
+
+  /* アプリ側から呼ばれる。計測しない環境では何もしない */
+  window.gaTrackScreen = function(){};
+
+  try {
+    /* GA4の測定ID（G-）だけを使う。GTMのコンテナIDや旧サイトのIDは使わない */
+    if (!/^G-[A-Z0-9]{4,}$/.test(GA_MEASUREMENT_ID) || GA_MEASUREMENT_ID === 'G-JXCW8DYNVM') return;
+    /* 公開サイトのホスト名と、/daigakuinshi-website 配下だけで計測する */
+    if (location.protocol + '//' + location.host !== SITE_ORIGIN) return;
+    if (location.pathname !== SITE_PATH && location.pathname.indexOf(SITE_PATH + '/') !== 0) return;
+    if (window.__ga4Initialized) return;
+    window.__ga4Initialized = true;
+
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = window.gtag || function(){ window.dataLayer.push(arguments); };
+
+    /* 参照元はクエリとハッシュを除いた「オリジン＋パス」だけにする */
+    var cleanUrl = function(u){
+      try { var x = new URL(u); return (x.protocol === 'http:' || x.protocol === 'https:') ? x.origin + x.pathname : ''; } catch(e){ return ''; }
+    };
+    var debug = /(?:^|[?&])ga_debug=1(?:&|$)/.test(location.search);   /* ?ga_debug=1 で DebugView に表示（この値自体は送らない） */
+    var firstReferrer = cleanUrl(document.referrer || '');
+    var lastRoute = null, lastLocation = null;
+
+    window.gtag('js', new Date());
+    var cfg = { send_page_view: false, cookie_path: SITE_PATH + '/', page_location: BASE_URL, page_referrer: firstReferrer };
+    if (debug) cfg.debug_mode = true;
+    window.gtag('config', GA_MEASUREMENT_ID, cfg);
+
+    /* 画面が実際に変わったときに page_view を1回送る。
+       同じ画面の再描画・目次移動などでは送らない。別画面を経て戻った場合は新たに1回送る */
+    window.gaTrackScreen = function(route, title){
+      try {
+        if (typeof route !== 'string' || !/^[a-z0-9\/-]+$/.test(route) || route === lastRoute) return;
+        var loc = BASE_URL + '#' + route;
+        var ref = lastLocation === null ? firstReferrer : lastLocation;
+        var params = { page_location: loc, page_referrer: ref, page_title: String(title || '') };
+        lastRoute = route;
+        lastLocation = loc;
+        /* 以降のイベント（スクロール等）もこの画面に紐づくよう、現在の画面情報を設定してから送信 */
+        window.gtag('set', params);
+        window.gtag('event', 'page_view', params);
+      } catch(e){}
+    };
+
+    /* gtag.js は head に1回だけ非同期で読み込む。読み込めなくてもサイトの表示・操作には影響しない */
+    if (!document.querySelector('script[src*="googletagmanager.com/gtag/js"]')){
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_MEASUREMENT_ID;
+      s.onerror = function(){};
+      document.head.appendChild(s);
+    }
+  } catch(e){}
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
@@ -1204,6 +1273,8 @@ function App(){
   useEffect(() => {
     const t = routeTitle(route);
     document.title = t ? t + '｜' + D.site.name : D.site.name;
+    /* Googleアナリティクス：更新後のタイトルで、この画面の page_view を送る（同じ画面なら送らない） */
+    try { if (window.gaTrackScreen) window.gaTrackScreen(route, document.title); } catch(e){}
     if (first.current){ first.current = false; if (BOOT[1]) setTimeout(() => scrollToAnchor(BOOT[1]), 80); return; }
     const a = pending.current; pending.current = null;
     requestAnimationFrame(() => {
